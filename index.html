@@ -1,0 +1,261 @@
+# hich-mortality-calculator
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HICH In-Hospital Mortality Risk Calculator</title>
+
+  <style>
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      max-width: 820px;
+      margin: 40px auto;
+      padding: 20px;
+      line-height: 1.6;
+      color: #222;
+      background-color: #fafafa;
+    }
+
+    h1 {
+      font-size: 28px;
+      margin-bottom: 8px;
+      color: #1f2937;
+    }
+
+    h2 {
+      font-size: 20px;
+      margin-top: 28px;
+      color: #1f2937;
+    }
+
+    .subtitle {
+      color: #555;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background-color: white;
+      border: 1px solid #ddd;
+      border-radius: 14px;
+      padding: 24px;
+      margin-top: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    }
+
+    label {
+      display: block;
+      margin-top: 16px;
+      font-weight: bold;
+    }
+
+    .hint {
+      font-size: 13px;
+      color: #666;
+      margin-top: 4px;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      margin-top: 6px;
+      font-size: 16px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      box-sizing: border-box;
+    }
+
+    button {
+      margin-top: 24px;
+      padding: 12px 18px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background-color: #2563eb;
+      color: white;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background-color: #1d4ed8;
+    }
+
+    .secondary-button {
+      background-color: #6b7280;
+      margin-left: 8px;
+    }
+
+    .secondary-button:hover {
+      background-color: #4b5563;
+    }
+
+    .result {
+      margin-top: 22px;
+      padding: 18px;
+      border-radius: 10px;
+      background-color: #f1f5f9;
+      border-left: 5px solid #2563eb;
+      font-size: 17px;
+    }
+
+    .risk-high {
+      color: #b91c1c;
+      font-weight: bold;
+    }
+
+    .risk-low {
+      color: #047857;
+      font-weight: bold;
+    }
+
+    .formula {
+      background-color: #f8fafc;
+      border: 1px solid #e5e7eb;
+      padding: 14px;
+      border-radius: 8px;
+      font-family: monospace;
+      overflow-x: auto;
+    }
+
+    .disclaimer {
+      font-size: 14px;
+      color: #555;
+      margin-top: 24px;
+      padding: 16px;
+      background-color: #fff7ed;
+      border-left: 5px solid #f97316;
+      border-radius: 8px;
+    }
+
+    .footer {
+      font-size: 13px;
+      color: #777;
+      margin-top: 30px;
+      border-top: 1px solid #ddd;
+      padding-top: 18px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>HICH In-Hospital Mortality Risk Calculator</h1>
+
+  <p class="subtitle">
+    A web-based calculator for estimating the probability of in-hospital all-cause mortality
+    in patients with hypertensive intracerebral hemorrhage using a 3-predictor logistic regression model.
+  </p>
+
+  <div class="card">
+    <h2>Input Variables</h2>
+
+    <label for="gcs">Glasgow Coma Scale score</label>
+    <input type="number" id="gcs" step="0.1" min="3" max="15" placeholder="Example: 10">
+    <div class="hint">Recommended range: 3 to 15.</div>
+
+    <label for="plr">Platelet-to-lymphocyte ratio, PLR</label>
+    <input type="number" id="plr" step="0.1" min="0" placeholder="Example: 210">
+    <div class="hint">Enter PLR directly. The calculator will internally use PLR/100.</div>
+
+    <label for="crp">C-reactive protein, CRP</label>
+    <input type="number" id="crp" step="0.01" min="0" placeholder="Example: 14">
+    <div class="hint">Use the same unit as in model development, for example mg/L if that was used in the dataset.</div>
+
+    <label for="hb">Hemoglobin, Hb</label>
+    <input type="number" id="hb" step="0.01" min="0" placeholder="Example: 140">
+    <div class="hint">Use the same unit as in model development, for example g/L if that was used in the dataset.</div>
+
+    <button onclick="calculateRisk()">Calculate Risk</button>
+    <button class="secondary-button" onclick="resetForm()">Reset</button>
+
+    <div id="output" class="result" style="display:none;"></div>
+  </div>
+
+  <div class="card">
+    <h2>Model Formula</h2>
+
+    <div class="formula">
+      logit(p) = 1.5220 − 0.2957 × GCS + 0.1200 × PLR100 + 0.9812 × CRP/Hb<br>
+      PLR100 = PLR / 100<br>
+      p = 1 / [1 + exp(−logit(p))]
+    </div>
+
+    <p>
+      A fixed probability threshold of 0.2362 is used for risk classification.
+    </p>
+  </div>
+
+  <div class="disclaimer">
+    <strong>Disclaimer:</strong>
+    This calculator is intended for research and educational use only.
+    It should not be used as the sole basis for clinical decision-making.
+    The model was developed and externally validated in a retrospective multicenter cohort.
+    Prospective validation and implementation studies are needed before routine clinical use.
+    User-entered data are processed locally in the browser and are not stored or transmitted by this static webpage.
+  </div>
+
+  <div class="footer">
+    Model predictors: Glasgow Coma Scale score, platelet-to-lymphocyte ratio, and C-reactive protein-to-hemoglobin ratio.
+  </div>
+
+  <script>
+    function calculateRisk() {
+      const gcs = parseFloat(document.getElementById("gcs").value);
+      const plr = parseFloat(document.getElementById("plr").value);
+      const crp = parseFloat(document.getElementById("crp").value);
+      const hb = parseFloat(document.getElementById("hb").value);
+
+      if (isNaN(gcs) || isNaN(plr) || isNaN(crp) || isNaN(hb)) {
+        alert("Please enter valid values for GCS, PLR, CRP, and Hb.");
+        return;
+      }
+
+      if (gcs < 3 || gcs > 15) {
+        alert("GCS score should usually be between 3 and 15.");
+        return;
+      }
+
+      if (plr < 0 || crp < 0 || hb <= 0) {
+        alert("PLR and CRP should be non-negative, and Hb must be greater than 0.");
+        return;
+      }
+
+      const plr100 = plr / 100.0;
+      const crpHb = crp / hb;
+
+      const logit = 1.5220 - 0.2957 * gcs + 0.1200 * plr100 + 0.9812 * crpHb;
+      const probability = 1 / (1 + Math.exp(-logit));
+
+      const threshold = 0.2362;
+      const classification = probability >= threshold
+        ? "<span class='risk-high'>Higher predicted risk</span>"
+        : "<span class='risk-low'>Lower predicted risk</span>";
+
+      const output = document.getElementById("output");
+      output.style.display = "block";
+      output.innerHTML = `
+        <strong>Predicted probability of in-hospital all-cause mortality:</strong>
+        ${(probability * 100).toFixed(1)}%<br><br>
+
+        <strong>Risk classification at threshold 0.2362:</strong>
+        ${classification}<br><br>
+
+        <strong>Calculated values:</strong><br>
+        PLR100 = ${plr100.toFixed(4)}<br>
+        CRP/Hb = ${crpHb.toFixed(4)}<br>
+        logit(p) = ${logit.toFixed(4)}
+      `;
+    }
+
+    function resetForm() {
+      document.getElementById("gcs").value = "";
+      document.getElementById("plr").value = "";
+      document.getElementById("crp").value = "";
+      document.getElementById("hb").value = "";
+      document.getElementById("output").style.display = "none";
+    }
+  </script>
+
+</body>
+</html>
